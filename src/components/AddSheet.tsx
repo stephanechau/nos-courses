@@ -112,8 +112,17 @@ export function AddSheet({ kind, editing, onCarrefour, history, onSave, remember
                 enterKeyHint="done"
               />
               {speechAvailable() && (
-                <button type="button" className="mic-small" aria-label="Dicter" onClick={dictate}>
-                  <MicIcon size={20} />
+                <button type="button" className={`mic-small${editing ? '' : ' soft'}`} aria-label="Dicter" onClick={dictate}>
+                  <MicIcon size={20} color={editing ? '#fff' : '#0B5453'} />
+                </button>
+              )}
+              {!editing && (
+                // Ajoute tout de suite, même quand le clavier cache le bouton du bas.
+                <button type="submit" className="add-small" aria-label="Ajouter à la liste" disabled={!name.trim()}>
+                  <CartIcon size={22} color="#fff" />
+                  <span className="add-small-plus" aria-hidden="true">
+                    +
+                  </span>
                 </button>
               )}
             </div>
