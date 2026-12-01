@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { carnetSteps, currentFactor, rescale, resetQty, splitQty, type Ingredient, type Recipe } from '../data/recettes';
-import { CloseIcon } from './Icons';
+import { CheckIcon, CloseIcon } from './Icons';
 
 interface Props {
   recipe: Recipe;
@@ -25,6 +25,8 @@ export function RecipeView({ recipe: r, inList, inCave, onAddOne, onAddMany, onU
   const [draft, setDraft] = useState('');
   const [qtyMsg, setQtyMsg] = useState('');
   const [confirmAll, setConfirmAll] = useState(false);
+  // Ingrédients décochés dans « Tout ajouter » (tout est coché au départ).
+  const [skipped, setSkipped] = useState<Set<string>>(() => new Set());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [doneSteps, setDoneSteps] = useState<Set<number>>(() => new Set());
   // Pas d'étapes enregistrées : on prend celles du carnet si le plat y est.
@@ -41,6 +43,7 @@ export function RecipeView({ recipe: r, inList, inCave, onAddOne, onAddMany, onU
     onIngredients(next);
   };
   const missing = r.ingredients.filter((i) => !inList(i) && inCave(i) === 0);
+  const chosen = missing.filter((i) => !skipped.has(i.name));
 
   return (
     <>
@@ -94,28 +97,60 @@ export function RecipeView({ recipe: r, inList, inCave, onAddOne, onAddMany, onU
         )}
         {missing.length > 0 &&
           (confirmAll ? (
-            <div className="add-confirm" role="alertdialog" aria-label="Confirmer l’ajout">
-              <strong>
-                Ajouter {missing.length} ingrédient{missing.length > 1 ? 's' : ''} aux courses ?
-              </strong>
-              <span>{missing.map((i) => i.name.toLowerCase()).join(', ')}</span>
-              <div className="add-confirm-btns">
-                <button
-                  className="push-on"
-                  onClick={() => {
-                    setConfirmAll(false);
-                    onAddMany(missing);
-                  }}
-                >
-                  Oui, ajouter
-                </button>
-                <button className="link-btn" onClick={() => setConfirmAll(false)}>
-                  Annuler
-                </button>
-              </div>
+            <div className="pick-box" role="group" aria-label="Choisir les ingrédients à ajouter">
+              <strong>Que veux-tu ajouter aux courses ?</strong>
+              <ul>
+                {missing.map((i) => {
+                  const off = skipped.has(i.name);
+                  return (
+                    <li key={i.name}>
+                      <button
+                        className={`pick-row${off ? ' off' : ''}`}
+                        role="checkbox"
+                        aria-checked={!off}
+                        onClick={() =>
+                          setSkipped((sk) => {
+                            const n = new Set(sk);
+                            if (n.has(i.name)) n.delete(i.name);
+                            else n.add(i.name);
+                            return n;
+                          })
+                        }
+                      >
+                        <span className="pick-box-ck" aria-hidden="true">
+                          {!off && <CheckIcon size={15} />}
+                        </span>
+                        <span className="pick-name">
+                          {i.name}
+                          {i.qty && <span className="pick-qty"> · {i.qty}</span>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <button
+                className="primary"
+                disabled={chosen.length === 0}
+                onClick={() => {
+                  setConfirmAll(false);
+                  onAddMany(chosen);
+                }}
+              >
+                {chosen.length === 0 ? 'Rien de coché' : chosen.length === 1 ? 'Ajouter l’ingrédient coché' : `Ajouter les ${chosen.length} cochés`}
+              </button>
+              <button className="link-btn" onClick={() => setConfirmAll(false)}>
+                Annuler
+              </button>
             </div>
           ) : (
-            <button className="primary" onClick={() => setConfirmAll(true)}>
+            <button
+              className="primary"
+              onClick={() => {
+                setSkipped(new Set());
+                setConfirmAll(true);
+              }}
+            >
               + Tout ajouter aux courses ({missing.length})
             </button>
           ))}
