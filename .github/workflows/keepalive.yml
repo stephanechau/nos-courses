@@ -1,20 +1,38 @@
-# Empêche la mise en veille du projet Supabase gratuit (après 7 jours sans activité).
-# Une petite lecture silencieuse tous les 3 jours, aucune notification pour la famille.
+# Empêche la mise en veille du projet Supabase gratuit.
+# Supabase demande « quelques requêtes par jour » sur les 7 derniers jours : une lecture tous
+# les 3 jours ne suffisait pas (mail d'avertissement du 26/12/2026).
+# Quelques lectures silencieuses toutes les 4 heures, aucune notification pour la famille.
 name: Garder Supabase éveillé
 
 on:
   schedule:
-    - cron: '17 6 */3 * *'
+    - cron: '17 */4 * * *'
   workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write # pour réactiver la planification, voir la dernière étape
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Lecture de la table keepalive
+      - name: Lectures de la table keepalive
         run: |
           set -a; . ./.env.production; set +a
-          curl --fail --silent --show-error \
-            -H "apikey: $VITE_SUPABASE_ANON_KEY" \
-            "$VITE_SUPABASE_URL/rest/v1/keepalive?select=id"
+          for i in 1 2 3; do
+            curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 \
+              -H "apikey: $VITE_SUPABASE_ANON_KEY" \
+              "$VITE_SUPABASE_URL/rest/v1/keepalive?select=id"
+            echo
+            sleep 5
+          done
+      # GitHub coupe les tâches planifiées d'un dépôt public sans modification depuis 60 jours.
+      # Réactiver la tâche à chaque passage vise à éviter cette coupure.
+      - name: Garder la planification GitHub active
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/keepalive.yml/enable"
