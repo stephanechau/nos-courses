@@ -114,7 +114,7 @@ Deux solutions simples :
 ## L'anti-veille Supabase
 
 Un projet Supabase gratuit se met en veille après 7 jours sans aucune activité.
-Le fichier `.github/workflows/keepalive.yml` fait une petite lecture silencieuse **tous les 3 jours** : rien n'est visible pour la famille.
+Le fichier `.github/workflows/keepalive.yml` fait quelques petites lectures silencieuses **toutes les 4 heures** (Supabase demande quelques requêtes par jour) : rien n'est visible pour la famille.
 Il lit l'adresse et la clé publique dans `.env.production`, il n'y a rien d'autre à faire.
 
 À savoir : GitHub suspend les tâches planifiées d'un dépôt sans aucune modification pendant 60 jours.
